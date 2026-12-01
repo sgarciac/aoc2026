@@ -1,0 +1,9 @@
+part 1:
+
+sort input | uniq -c | sort -nr | cut -d" " -f5 | head -n3 | paste -sd\* - | bc
+
+part 2:
+
+sort input | uniq -c | sort -n | cut -d" " -f5 | head -n3 | paste -sd\* - | bc
+
+
