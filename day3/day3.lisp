@@ -31,7 +31,7 @@
     (loop for p in trees
           summing (loop for q in trees
                    when (and (>= (car q) (car p))    ; q at or below p
-                              (> (cdr q) (cdr p)))   ; q strictly right of p
+                              (> (cdr q) (cdr p)))
                      counting (square-p map p q)))))
 
 ;;; part 1: the axis-aligned subset of part 2 (q on the same row as p)
