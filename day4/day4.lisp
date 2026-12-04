@@ -1,45 +1,37 @@
-;; pl = pattern length
-;; l = label
-;; p = pattern
-;; pl = pattern length
-;; lc =  label character
-;; pc = pattern character
-;; #\? = wildcard
-(defun wildcardp (c) (char= c #\?))
+(defconstant +wildcard+ #\?)
+
+(defun wildcardp (c)
+  (char= c +wildcard+))
 
 (defun read-lines (file)
   (with-open-file (in file)
     (loop for line = (read-line in nil)
           while line collect line)))
 
-(defun match-color (l p i)
-  (let* ((pl (length p))
-	 (j (mod i pl))
-	 (lc (char l i))
-	 (pc (char p j)))
-    (cond ((wildcardp lc) p)
-	  ((wildcardp pc)
-	   (setf (aref p j) lc)
-	   p)
-	  ((char= pc lc) p)
-	  (t nil))))
+(defun matches-p (label k)
+  (let ((pattern (make-array k :initial-element +wildcard+)))
+    (loop for i from 0 below (length label)
+          for j = (mod i k)
+          for c = (char label i)
+          do (cond ((wildcardp c) nil)
+                   ((wildcardp (aref pattern j))
+                    (setf (aref pattern j) c))
+                   ((char= (aref pattern j) c) nil)
+                   (t (return-from matches-p nil)))
+          finally (return t))))
 
-(defun matches (l pl)
-  (let ((pattern (subseq l 0 pl)))
-    (loop for i from 0 below (length l)
-	  while (match-color l pattern i)
-	  finally (return (= i (length l))))))
+(defun min-pattern (label)
+  (loop for k from 1 to (length label)
+        when (matches-p label k)
+          return k
+        finally (return (length label))))
 
-(defun min-pattern (l)
-  (loop for i from 1 below (length l)
-	while (not (matches l i))
-	finally (return i)))
+(defun part1 (labels)
+  (loop for label in labels
+        summing (min-pattern label)))
 
-;; part 1
-(let* ((lines (read-lines "input")))
-  (loop for line in lines
-	summing (min-pattern line)))
+(defun part2 (labels)
+  (min-pattern (apply #'concatenate 'string labels)))
 
-;; part 2
-(let* ((lines (read-lines "input")))
-  (min-pattern (apply #'concatenate 'string lines)))
+(let ((labels (read-lines "input")))
+  (format t "part 1: ~a~%part 2: ~a~%" (part1 labels) (part2 labels)))
