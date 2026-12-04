@@ -1,48 +1,47 @@
+;;; AoC day 3 -- squares of trees.
+;;; Part 1: axis-aligned squares.  Part 2: squares of any orientation.
+
 (load "matrix-stuff.lisp")
-(defconstant +empty+ #\.)
+
 (defconstant +tree+ #\#)
 
-;; part 1
-(defun tree-p (map row col) (char= +tree+ (val map (make-pos row col))))
+(defun tree-p (map row col)
+  (and (in-bounds-p map row col)
+       (char= +tree+ (aref map row col))))
 
-(defun square-p (map row col length)
-  (and
-   (tree-p map row col)
-   (tree-p map row (+ col length))
-   (tree-p map (+ row length) (+ col length))
-   (tree-p map (+ row length) col)))
+(defun trees (map)
+  (loop for row from 0 below (rows map)
+        append (loop for col from 0 below (cols map)
+                     when (tree-p map row col)
+                       collect (cons row col))))
 
-(loop
-  with map = (read-map "input")
-  for row from 0 below (1- (rows map))
-  summing (loop for col from 0 below (1- (cols map))
-	   summing (loop for k from 1 below
-				 (min (- (cols map) col)
-				      (- (rows map) row))
-		    count (square-p map row col k))))
+;;; p and q are the top and right corners of a square; the other two corners
+;;; come from rotating the vector p->q by 90 degrees.
+(defun square-p (map p q)
+  (let* ((dr (- (car q) (car p)))
+         (dc (- (cdr q) (cdr p)))
+         (c3 (cons (+ (car q) dc) (- (cdr q) dr)))   ; bottom corner
+         (c4 (cons (+ (car p) dc) (- (cdr p) dr))))  ; left corner
+    (and (tree-p map (car c3) (cdr c3))
+         (tree-p map (car c4) (cdr c4)))))
 
-;; part 2
-(defun square-p (map row1 col1 row2 col2)
-  (let* ((deltax (- col2 col1))
-	 (deltay (- row2 row1))
-	 (col3 (- col2 deltay))
-	 (row3 (+ row2 deltax))
-	 (col4 (- col1 deltay))
-	 (row4 (+ row1 deltax)))
-    (when (and (within-bounds map (make-pos row3 col3))
-	       (within-bounds map (make-pos row4 col4))
-	       (tree-p map row3 col3)
-	       (tree-p map row4 col4))
-      t)))
-
+;;; part 2: every square, rotated or not
 (defun part2 (map)
-  (loop
-    for row from 0 below (rows map)
-    summing (loop for col from 0 below (cols map)
-	     when (tree-p map row col)
-	       summing (loop for i from row below (rows map)
-			summing (loop for j from (1+ col) below (cols map)
-				 when (tree-p map i j)
-				   counting (square-p map row col i j))))))
+  (let ((trees (trees map)))
+    (loop for p in trees
+          summing (loop for q in trees
+                   when (and (>= (car q) (car p))    ; q at or below p
+                              (> (cdr q) (cdr p)))   ; q strictly right of p
+                     counting (square-p map p q)))))
 
+;;; part 1: the axis-aligned subset of part 2 (q on the same row as p)
+(defun part1 (map)
+  (let ((trees (trees map)))
+    (loop for p in trees
+          summing (loop for q in trees
+                   when (and (= (car q) (car p))      ; same row
+                              (> (cdr q) (cdr p)))     ; strictly right of p
+                     counting (square-p map p q)))))
 
+(let ((map (read-map "input")))
+  (format t "part 1: ~a~%part 2: ~a~%" (part1 map) (part2 map)))
